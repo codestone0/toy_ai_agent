@@ -1,10 +1,14 @@
 import os
 import argparse
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from functions.get_files_info import get_files_info, schema_get_files_info
+from functions.write_file import write_file, schema_write_file
+from functions.get_file_content import get_file_content, schema_get_file_content
+from functions.run_python_file import run_python_file, schema_run_python_file
 
 def main():
     parser = argparse.ArgumentParser(description="AI Code Assistant")
@@ -39,13 +43,23 @@ def generate_content(client, messages, verbose):
         print("Prompt tokens:", response.usage_metadata.prompt_token_count)
         print("Response tokens:", response.usage_metadata.candidates_token_count)
 
+    if response.function_calls:
+        results = []
+        for function in response.function_calls:
+            func_result = call_function(function, verbose)
+            if not func_result.parts[0].function_response.response: # type: ignore
+                raise Exception(f"Error executing : {function}")
+            results.append(func_result.parts[0]) # type: ignore
+            if verbose:
+                print(f"-> {func_result.parts[0].function_response.response}") # type: ignore
+
     if not response.function_calls:
         print("Response:")
         print(response.text)
         return
 
-    for function_call in response.function_calls:
-        print(f"Calling function: {function_call.name}({function_call.args})")
+#    for function_call in response.function_calls:
+#        print(f"Calling function: {function_call.name}({function_call.args})")
 
 if __name__ == "__main__":
     main()
