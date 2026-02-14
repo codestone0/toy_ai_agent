@@ -5,10 +5,10 @@ from call_function import available_functions, call_function
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from functions.get_files_info import get_files_info, schema_get_files_info
-from functions.write_file import write_file, schema_write_file
-from functions.get_file_content import get_file_content, schema_get_file_content
-from functions.run_python_file import run_python_file, schema_run_python_file
+#from functions.get_files_info import get_files_info, schema_get_files_info
+#from functions.write_file import write_file, schema_write_file
+#from functions.get_file_content import get_file_content, schema_get_file_content
+#from functions.run_python_file import run_python_file, schema_run_python_file
 
 def main():
     parser = argparse.ArgumentParser(description="AI Code Assistant")
@@ -26,7 +26,13 @@ def main():
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
 
-    generate_content(client, messages, args.verbose)
+#   VVVVV AGENT LOOP NEW VVVVVV
+    for _ in range(20):  # assign.1
+        response = generate_content(client, messages, args.verbose)
+        if response.candidates is not None:  # assign.2.1
+            for candidate in response.candidates:
+                messages.append(candidate.content) # type: ignore   # assign.2.2
+#  ^^^^^^   ^^^^^^^^  ^^^^^^^^
 
 def generate_content(client, messages, verbose):
     response = client.models.generate_content(
@@ -56,7 +62,8 @@ def generate_content(client, messages, verbose):
     if not response.function_calls:
         print("Response:")
         print(response.text)
-        return
+    
+    return response
 
 #    for function_call in response.function_calls:
 #        print(f"Calling function: {function_call.name}({function_call.args})")
