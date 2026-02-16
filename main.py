@@ -26,13 +26,17 @@ def main():
     if args.verbose:
         print(f"User prompt: {args.user_prompt}")
 
-#   VVVVV AGENT LOOP NEW VVVVVV
+    #   VVVVV AGENT LOOP NEW VVVVVV
     for _ in range(20):  # assign.1
         response = generate_content(client, messages, args.verbose)
-        if response.candidates is not None:  # assign.2.1
-            for candidate in response.candidates:
-                messages.append(candidate.content) # type: ignore   # assign.2.2
-#  ^^^^^^   ^^^^^^^^  ^^^^^^^^
+        if response:
+            print("Final response:")
+            print(response)
+            return
+
+    print("Maximum 20 iterations reached")
+    sys.exit(1)
+    #  ^^^^^^   ^^^^^^^^  ^^^^^^^^
 
 def generate_content(client, messages, verbose):
     response = client.models.generate_content(
@@ -49,6 +53,15 @@ def generate_content(client, messages, verbose):
         print("Prompt tokens:", response.usage_metadata.prompt_token_count)
         print("Response tokens:", response.usage_metadata.candidates_token_count)
 
+    #   VVVVV AGENT LOOP NEW VVVVVV
+    if response.candidates is not None:  # assign.2.1
+        for candidate in response.candidates:
+            messages.append(candidate.content) # type: ignore   # assign.2.2
+
+    if not response.function_calls:
+        return response.text
+    #  ^^^^^^   ^^^^^^^^  ^^^^^^^^
+
     if response.function_calls:
         results = []
         for function in response.function_calls:
@@ -59,11 +72,7 @@ def generate_content(client, messages, verbose):
             if verbose:
                 print(f"-> {func_result.parts[0].function_response.response}") # type: ignore
 
-    if not response.function_calls:
-        print("Response:")
-        print(response.text)
-    
-    return response
+    messages.append(types.Content(role="user", parts=results))
 
 #    for function_call in response.function_calls:
 #        print(f"Calling function: {function_call.name}({function_call.args})")
